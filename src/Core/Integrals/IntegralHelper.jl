@@ -19,6 +19,11 @@ import GaussianBasis: BasisSet
 export IntegralHelper, delete!, mo_from_ao!
 export BasisSet, BasisFunction
 
+using ITensorCPD
+using ITensorCPD.ITensors: Index, array, itensor, prime
+using ITensorCPD.Random
+
+
 # Expand BasisSet methods to handle molecules.
 BasisSet(name::String, mol::Molecule) = BasisSet(name, mol.atoms)
 
@@ -51,7 +56,7 @@ struct IntegralHelper{T<:AbstractFloat,E<:AbstractERI,O<:AbstractOrbitals}
     molecule::Molecule
     orbitals::O
     basis::String
-    cache::Dict{String,AbstractArray{T}} 
+    cache::Dict{String,Union{AbstractArray{T}, ITensorCPD.CPD}} 
     eri_type::E
 end
 
@@ -89,7 +94,7 @@ function IntegralHelper{T}(;molecule = Molecule(), orbitals = nothing,
         eri_type = orbitals isa AtomicOrbitals ? SparseERI() : Chonky()
     end
 
-    cache = Dict{String, AbstractArray{T}}() 
+    cache = Dict{String, Union{AbstractArray{T}, ITensorCPD.CPD}}() 
     IntegralHelper(molecule, orbitals, basis, cache, eri_type)
 end
 

@@ -19,6 +19,7 @@ function RHF(ints::IntegralHelper{Float64}, Alg::A) where A <: RHFAlgorithm
         ints["T"]
         ints["V"]
         ints["ERI"]
+        THC = ints["THC"]
     end
     output("Done in {:10.5f} s", t)
 
@@ -112,7 +113,7 @@ function RHF(ints::IntegralHelper{Float64, <:AbstractERI, AtomicOrbitals}, C::Ab
     S = ints["S"]
     T = ints["T"]
     V = ints["V"]
-    ERI = ints["ERI"]
+    # ERI = ints["ERI"]
 
     # Form the density matrix from occupied subset of guess coeffs
     Co = C[:, 1:ndocc]

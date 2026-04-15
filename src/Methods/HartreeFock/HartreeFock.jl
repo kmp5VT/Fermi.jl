@@ -16,6 +16,9 @@ using Fermi.Options
 using Fermi.Integrals
 using Fermi.Orbitals
 
+using ITensorCPD
+using ITensorCPD.ITensors: array, itensor, ind, pause, prime
+
 function hf_header()
     output(repeat("=",80))
     output("|{:33}{:^12}{:33}|", "", "Hartree-Fock", "")

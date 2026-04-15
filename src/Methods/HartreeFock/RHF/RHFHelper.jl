@@ -87,9 +87,35 @@ approximated by density fitting.
 """
 function build_fock!(F::Array{Float64,2}, H::Array{Float64,2}, D::Array{Float64,2}, ints::IntegralHelper{Float64,<:AbstractDFERI,AtomicOrbitals})
     b = ints["ERI"]
-    F .= H
-    @tensoropt F[m,n] += 2*D[r,s]*b[Q,m,n]*b[Q,r,s]
-    @tensoropt F[m,n] -= D[r,s]*b[Q,m,r]*b[Q,n,s]
+    J = similar(F)
+    K = similar(F)
+    @tensoropt J[m,n] = 2*D[r,s]*b[Q,m,n]*b[Q,r,s]
+    @tensoropt K[m,n] = -D[r,s]*b[Q,m,r]*b[Q,n,s]
+
+    thc = ints["THC"] 
+
+    mu = ind(thc[1], 1)
+    r = ind(thc[1], 2)
+    df_like = array(ITensorCPD.had_contract(thc[1], thc[2], r))
+    
+    Jcp = similar(F)
+    @tensoropt Jcp[m,n] = 2 * df_like[m,n,P] * (array(thc[3])[P,Q] * (df_like[r,s,Q] * D[r,s]))
+    errj = norm(Jcp - J) / norm(J)
+
+    Dit = itensor(D, mu, mu')
+    Kcp = - array(ITensorCPD.ITensors.hadamard_product(Dit * thc[1] * thc[1]', thc[3]) * thc[2] * thc[2]')
+    errk = norm(Kcp - K) / norm(K)
+    ints.cache["K"] = K
+    ints.cache["Kcp"] = Kcp
+
+    println("Error in J is $(errj)")
+    println("Error in K is $(errk)")
+
+    @tensoropt F[m,n] = H[m,n] + J[m,n] + Kcp[m,n]
+    
+    Ftrue = similar(F)
+    @tensoropt Ftrue[m,n] = H[m,n] + J[m,n] + K[m,n]
+    ints.cache["Fock"] = Ftrue
 end
 
 function build_fock!(F::Array{Float64}, H::Array{Float64}, D::Array{Float64}, ints::IntegralHelper{Float64,SparseERI,AtomicOrbitals})
